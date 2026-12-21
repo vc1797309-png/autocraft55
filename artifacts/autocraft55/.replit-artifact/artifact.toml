@@ -1,0 +1,44 @@
+kind = "web"
+previewPath = "/autocraft55/"
+title = "AutoCraft 55"
+description = "CRM и клиентская платформа омской детейлинг-студии и автосервиса: запись, заказ-наряды, цифровая приёмка, сметы, фотоотчёты и история обслуживания."
+version = "1.0.0"
+id = "artifacts/autocraft55"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/autocraft55/" ]
+localPort = 24723
+
+[services.development]
+run = "pnpm --filter @workspace/autocraft55 run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/autocraft55", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/autocraft55/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24723"
+BASE_PATH = "/autocraft55/"
+
+[[services]]
+name = "api"
+paths = [ "/api/autocraft55" ]
+localPort = 24724
+
+[services.development]
+run = "cd backend && python -m uvicorn app.main:app --host 0.0.0.0 --port 24724 --no-access-log"
+
+[services.env]
+PORT = "24724"
+APP_ENV = "development"
+AUTOCRAFT_INIT_DB = "true"
+AUTOCRAFT_SEED_DEMO = "true"
+AUTOCRAFT_DEMO_ENABLED = "true"
+AUTOCRAFT_SHOW_DEMO_PASSWORD = "true"
