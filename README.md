@@ -1,18 +1,31 @@
 # AutoCraft 55
 
-Standalone CRM and customer portal for a detailing studio in Omsk.
+Самостоятельное приложение для автосервиса и студии детейлинга в Омске: внутренняя CRM и личный кабинет клиентов.
 
-This repository contains only the AutoCraft 55 application and the shared generated API client it needs. Other workspace products are not included.
+В репозитории находятся AutoCraft 55 и необходимые ему сгенерированные файлы API. Другие приложения рабочего пространства сюда не входят.
 
-## Build and run with Docker
+## Возможности
 
-Set `DATABASE_URL`, `SESSION_SECRET`, `AUTOCRAFT_DEMO_PASSWORD`, and `PUBLIC_APP_URL` in an environment file, then run:
+- Запись клиентов и отслеживание хода работ по автомобилю.
+- Рабочее пространство для владельца, консультанта сервиса и детейлера.
+- Приёмка автомобиля, расчёты, чек-листы, фотоотчёты и история работ.
+- Гараж клиента, напоминания о сервисе, команда, рабочие посты и каталог услуг.
+
+## Быстрый запуск через Docker
+
+Для запуска нужны Docker, PostgreSQL и заданные переменные `DATABASE_URL`, `SESSION_SECRET`, `AUTOCRAFT_DEMO_PASSWORD` и `PUBLIC_APP_URL`. Для новой демонстрационной базы включите `AUTOCRAFT_INIT_DB=true` и `AUTOCRAFT_SEED_DEMO=true`.
+
+Соберите образ из корня репозитория и запустите его на порту 8080:
 
 ```sh
 docker build -f artifacts/autocraft55/Dockerfile -t autocraft55:local .
 docker run --env-file artifacts/autocraft55/.env -p 8080:8080 autocraft55:local
 ```
 
-For initial setup, enable `AUTOCRAFT_INIT_DB=true` and `AUTOCRAFT_SEED_DEMO=true`; use a persistent PostgreSQL database and S3-compatible storage for real operations.
+Контейнер обслуживает веб-приложение и API. Состояние API и базы данных проверяется по адресу `http://localhost:8080/health`. Перед работой с реальными клиентами настройте постоянную базу данных и S3-совместимое хранилище файлов.
 
-See [the application guide](artifacts/autocraft55/README.md) for development, storage, and configuration details. The GitHub workflow builds an image and only pushes it when registry secrets are configured; it does not deploy a running service.
+## Документация
+
+Подробные инструкции по разработке в Replit, хранению фотографий, переменным окружения и дополнительным интеграциям приведены в [руководстве приложения](artifacts/autocraft55/README.md).
+
+GitHub Actions может собрать образ контейнера при отправке изменений в `main`. Публикация образа требует секретов реестра. Этот процесс не развёртывает работающий сайт.
