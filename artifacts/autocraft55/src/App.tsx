@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import VehicleDamageMap, { type VehicleDamageMark } from '@/components/vehicle-damage-map';
 import {
   useApproveAutoCraftExtraWork, useCreateAutoCraftAppointment, useCreateAutoCraftBay, useCreateAutoCraftClient,
   useCreateAutoCraftEmployee, useCreateAutoCraftService, useCreateAutoCraftTrackingLink, useCreateAutoCraftWorkOrder,
@@ -30,7 +31,7 @@ import {
 } from '@workspace/api-client-react';
 import type {
   AutoCraftRole, AutoCraftSessionUser, AutoCraftVehicleClass, AutoCraftWorkOrderStatus, AutoCraftServiceCategory,
-  AutoCraftEstimateLineInput, AutoCraftDamageMarkInput,
+  AutoCraftEstimateLineInput,
 } from '@workspace/api-client-react';
 import { Link, Route, Switch, Router as WouterRouter, useLocation, useParams } from 'wouter';
 import {
@@ -50,6 +51,12 @@ const classNames: Record<AutoCraftVehicleClass, string> = { compact: 'Компа
 const categoryNames: Record<AutoCraftServiceCategory, string> = { detailing: 'Детейлинг', protection: 'Защита', maintenance: 'Обслуживание', repair: 'Ремонт', materials: 'Материалы' };
 const orderStatuses: AutoCraftWorkOrderStatus[] = ['scheduled', 'intake', 'in_progress', 'quality_control', 'ready', 'completed'];
 const vehicleClasses: AutoCraftVehicleClass[] = ['compact', 'sedan', 'crossover', 'suv', 'premium'];
+const DEMO_TRACKER_TOKEN = 'autocraft55-public-demo-tracker-token-2026';
+const quickLoginNames: Record<AutoCraftRole, string> = {
+  admin: 'Владелец студии',
+  advisor: 'Мастер-приёмщик',
+  detailer: 'Мастер-детейлер',
+};
 const rub = (value?: number | null) => `${new Intl.NumberFormat('ru-RU').format(value ?? 0)} ₽`;
 const dateText = (value?: string | null) => value ? new Date(value).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 const shortDate = (value?: string | null) => value ? new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
@@ -65,7 +72,7 @@ function EmptyState({ title, text, action }: { title: string; text: string; acti
 function Status({ children, warm = false }: { children: ReactNode; warm?: boolean }) { return <span className={`status-pill ${warm ? 'bg-accent text-accent-foreground' : ''}`}><i className="status-dot" />{children}</span>; }
 
 const navMain = [
-  { path: '/', text: 'Обзор', icon: LayoutDashboard },
+  { path: '/dashboard', text: 'Обзор', icon: LayoutDashboard },
   { path: '/orders', text: 'Заказы', icon: ClipboardList },
   { path: '/appointments', text: 'Записи', icon: CalendarDays },
   { path: '/clients', text: 'Клиенты', icon: Users },
@@ -84,7 +91,7 @@ function Shell({ children, user, logout }: { children: ReactNode; user: AutoCraf
   return <div className="shell">
     <div className="topline" />
     <aside className="sidebar fixed inset-y-0 left-0 z-30 hidden w-[244px] flex-col border-r border-sidebar-border px-4 pb-4 pt-5 md:flex">
-      <Link href="/" className="mb-8 flex items-center gap-3 px-2" data-testid="link-brand"><div className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground"><Wrench size={19} /></div><div><div className="display text-[17px] font-bold tracking-tight text-white">AutoCraft <span className="text-[#d09b75]">55</span></div><div className="text-[10px] tracking-[.16em] text-white/45">ОМСК · DETAILING</div></div></Link>
+      <Link href="/dashboard" className="mb-8 flex items-center gap-3 px-2" data-testid="link-brand"><div className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground"><Wrench size={19} /></div><div><div className="display text-[17px] font-bold tracking-tight text-white">AutoCraft <span className="text-[#d09b75]">55</span></div><div className="text-[10px] tracking-[.16em] text-white/45">ОМСК · DETAILING</div></div></Link>
       <div className="eyebrow mb-2 px-3 text-white/40">Рабочее место</div>
       <nav className="space-y-1">{primaryItems.map(item => <Link href={item.path} key={item.path} className={`navlink ${pathname === item.path ? 'active' : ''}`} data-testid={`nav-${item.path.replace('/', 'home')}`}><item.icon size={17} /><span>{item.text}</span></Link>)}</nav>
       {manageItems.length > 0 && <><div className="eyebrow mb-2 mt-8 px-3 text-white/40">Управление</div><nav className="space-y-1">{manageItems.map(item => <Link href={item.path} key={item.path} className={`navlink ${pathname === item.path ? 'active' : ''}`} data-testid={`nav-${item.path.slice(1)}`}><item.icon size={17} /><span>{item.text}</span></Link>)}</nav></>}
@@ -105,20 +112,47 @@ function Login() {
   const info = useGetAutoCraftDemoInfo();
   const session = useGetAutoCraftSession();
   const login = useLoginAutoCraftDemo();
+  const demoPassword = info.data?.demoPassword;
   const form = useForm<{ role: AutoCraftRole; password: string }>({ resolver: zodResolver(z.object({ role: z.enum(['admin', 'advisor', 'detailer']), password: z.string().min(1, 'Введите пароль') })), defaultValues: { role: 'advisor', password: '' } });
-  useEffect(()=>{if(session.data?.authenticated)setLocation('/');},[session.data?.authenticated,setLocation]);
+  const finishLogin = () => {
+    qc.invalidateQueries({ queryKey: getGetAutoCraftSessionQueryKey() });
+    setLocation('/dashboard');
+  };
+  const quickLogin = (role: AutoCraftRole) => {
+    if (!demoPassword) return;
+    login.mutate({ data: { role, password: demoPassword } }, { onSuccess: finishLogin });
+  };
+  useEffect(()=>{if(session.data?.authenticated)setLocation('/dashboard');},[session.data?.authenticated,setLocation]);
   if (session.data?.authenticated) return null;
   return <div className="min-h-[100dvh] bg-[#252827] text-[#f3efe8]">
     <div className="grid min-h-[100dvh] lg:grid-cols-[1.05fr_.95fr]">
       <div className="relative hidden overflow-hidden lg:block"><img src={appAsset('images/autocraft-hero.jpg')} alt="Чёрный автомобиль в студии детейлинга" className="absolute inset-0 h-full w-full object-cover opacity-65" /><div className="absolute inset-0 bg-gradient-to-t from-[#202322] via-[#202322]/25 to-[#202322]/20" /><div className="relative flex h-full flex-col justify-between p-12"><Link href="/public" className="display text-xl font-bold">AutoCraft <span className="text-[#d09b75]">55</span></Link><div><div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-1.5 text-xs text-white/80"><span className="h-1.5 w-1.5 rounded-full bg-[#cc966c]" /> Центр ухода за автомобилем · Омск</div><h1 className="display max-w-xl text-5xl font-semibold leading-[1.05]">Точность в деталях.<br /><span className="text-[#d09b75]">Уверенность в работе.</span></h1><p className="mt-5 max-w-md text-sm leading-6 text-white/65">Заказы, клиенты и рабочие посты — в одном спокойном ритме.</p></div><div className="text-xs text-white/40">© AutoCraft 55 · Внутренняя система</div></div></div>
       <div className="flex items-center justify-center px-5 py-12"><div className="w-full max-w-[420px]"><Link href="/public" className="mb-10 inline-flex items-center gap-2 text-sm text-white/60 lg:hidden"><Wrench size={18} className="text-[#d09b75]" /> AutoCraft 55</Link><div className="eyebrow text-[#d09b75]">Внутреннее пространство</div><h2 className="display mt-3 text-3xl font-semibold">Войти в систему</h2><p className="mt-2 text-sm text-white/55">Выберите роль и войдите с демо-доступом.</p>
-        {info.isLoading ? <div className="mt-8 space-y-3"><div className="skeleton h-12" /><div className="skeleton h-12" /></div> : info.isError ? <div className="mt-8 rounded-xl border border-white/15 p-4 text-sm text-white/70">Сведения о демо-доступе временно недоступны. Обновите страницу.</div> : info.data?.enabled ? <Form {...form}><form onSubmit={form.handleSubmit(values => login.mutate({ data: values }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetAutoCraftSessionQueryKey() }); setLocation('/'); } }))} className="mt-8 space-y-5">
+        {info.isLoading ? <div className="mt-8 space-y-3"><div className="skeleton h-12" /><div className="skeleton h-12" /></div> : info.isError ? <div className="mt-8 rounded-xl border border-white/15 p-4 text-sm text-white/70">Сведения о демо-доступе временно недоступны. Обновите страницу.</div> : info.data?.enabled ? <Form {...form}><form onSubmit={form.handleSubmit(values => login.mutate({ data: values }, { onSuccess: finishLogin }))} className="mt-8 space-y-5">
           <FormField control={form.control} name="role" render={({ field }) => <FormItem><FormLabel className="text-white/70">Рабочая роль</FormLabel><FormControl><select className="field !border-white/15 !bg-[#303331] !text-white" {...field} data-testid="select-login-role">{info.data.roles.map(role => <option key={role.role} value={role.role}>{role.name}</option>)}</select></FormControl><FormMessage /></FormItem>} />
           <FormField control={form.control} name="password" render={({ field }) => <FormItem><FormLabel className="text-white/70">Демо-пароль</FormLabel><FormControl><Input type="password" autoComplete="current-password" className="field !border-white/15 !bg-[#303331] !text-white" placeholder="Пароль из API" {...field} data-testid="input-login-password" /></FormControl><FormMessage /></FormItem>} />
           <div className="rounded-lg border border-white/10 bg-white/[.04] px-4 py-3 text-xs text-white/55">Демо-пароль предоставляется сервером: <strong className="font-semibold text-white/80">{info.data.demoPassword ?? 'не настроен'}</strong></div>
           {login.isError && <p role="alert" className="text-sm text-[#f2a399]">Не удалось войти. Проверьте пароль и повторите попытку.</p>}
           <Button type="submit" disabled={login.isPending} className="btn btn-primary w-full" data-testid="button-login">{login.isPending ? 'Входим…' : 'Войти'} <ArrowRight size={16} /></Button>
         </form></Form> : <div className="mt-7 rounded-xl border border-white/10 p-4 text-sm text-white/65">Демо-вход сейчас отключён. Попробуйте позже.</div>}
+        {info.data?.enabled && demoPassword && <section className="mt-6" aria-label="Мгновенный демонстрационный вход">
+          <div className="mb-2 text-xs font-semibold text-white/55">Мгновенный вход без ввода пароля</div>
+          <div className="grid gap-2">
+            {info.data.roles.map(({ role }) => <button
+              key={role}
+              type="button"
+              onClick={() => quickLogin(role)}
+              disabled={login.isPending}
+              className="flex min-h-11 items-center justify-between rounded-lg border border-white/10 bg-white/[.04] px-4 text-left text-sm font-medium text-white transition hover:border-[#d09b75]/50 hover:bg-white/[.08] disabled:cursor-wait disabled:opacity-60"
+              aria-label={`Войти как ${quickLoginNames[role]}`}
+              data-testid={`button-quick-login-${role}`}
+            >
+              {quickLoginNames[role]}
+              <span className="text-[#d09b75]">{login.isPending ? 'Входим…' : 'Войти'} <ArrowRight size={14} className="ml-1 inline" /></span>
+            </button>)}
+          </div>
+          {login.isError && <p role="alert" className="mt-2 text-sm text-[#f2a399]">Не удалось выполнить вход. Попробуйте ещё раз.</p>}
+        </section>}
         <div className="mt-8 border-t border-white/10 pt-5 text-xs text-white/40">Для клиентов доступна <Link href="/public" className="text-[#d09b75] underline underline-offset-2">открытая страница сервиса</Link>.</div></div></div>
     </div>
   </div>;
@@ -245,7 +279,7 @@ function OrderDetail() {
   const repairPdf=useGetAutoCraftRepairOrderPdf(id,{query:{enabled:id>0&&isManager,queryKey:getGetAutoCraftRepairOrderPdfQueryKey(id)}});
   const qc=useQueryClient();
   const update=useUpdateAutoCraftWorkOrder(); const saveEstimate=useSaveAutoCraftEstimate(); const saveInspection=useSaveAutoCraftInspection(); const checkItem=useUpdateAutoCraftChecklistItem(); const upload=useUploadAutoCraftPhoto(); const createTracking=useCreateAutoCraftTrackingLink();
-  const [damage,setDamage]=useState<AutoCraftDamageMarkInput[]>([]);
+  const [damage,setDamage]=useState<VehicleDamageMark[]>([]);
   const [documents,setDocuments]=useState<string[]>([]);
   const [conditionNotes,setConditionNotes]=useState(''); const [odometer,setOdometer]=useState(''); const [fuel,setFuel]=useState('75');
   const [discount,setDiscount]=useState('0'); const [lineName,setLineName]=useState(''); const [linePrice,setLinePrice]=useState('');
@@ -258,7 +292,7 @@ function OrderDetail() {
     : orderStatuses;
   useEffect(()=>{if(order?.inspection){setDocuments(order.inspection.documents);setConditionNotes(order.inspection.conditionNotes);setOdometer(String(order.inspection.odometer));setFuel(String(order.inspection.fuelPercent));}},[order?.id]);
   const items:AutoCraftEstimateLineInput[]=(order?.estimate.items??[]).map(i=>({id:i.id,serviceId:i.serviceId,name:i.name,category:i.category,quantity:i.quantity,unitPrice:i.unitPrice,approvalStatus:i.approvalStatus,employeeId:i.employeeId}));
-  const saveInspectionNow=()=>saveInspection.mutate({orderId:id,data:{odometer:Number(odometer||order?.odometer||0),fuelPercent:Number(fuel),conditionNotes,documents:documents as ('registration_certificate'|'insurance'|'power_of_attorney'|'service_book'|'other')[],damage:[...(order?.inspection?.damage??[]).map(({part,x,y,severity,description})=>({part,x,y,severity,description})),...damage]}}, {onSuccess:()=>qc.invalidateQueries({queryKey:getGetAutoCraftWorkOrderQueryKey(id)})});
+  const saveInspectionNow=()=>saveInspection.mutate({orderId:id,data:{odometer:Number(odometer||order?.odometer||0),fuelPercent:Number(fuel),conditionNotes,documents:documents as ('registration_certificate'|'insurance'|'power_of_attorney'|'service_book'|'other')[],damage:[...(order?.inspection?.damage??[]).map(({part,x,y,severity,description})=>({part,x,y,severity,description})),...damage]}}, {onSuccess:()=>{setDamage([]);qc.invalidateQueries({queryKey:getGetAutoCraftWorkOrderQueryKey(id)});qc.invalidateQueries({queryKey:getGetAutoCraftIntakePdfQueryKey(id)});qc.invalidateQueries({queryKey:getGetAutoCraftRepairOrderPdfQueryKey(id)});}});
   const saveEstimateNow=()=>saveEstimate.mutate({orderId:id,data:{items,discountPercent:Number(discount||0)}},{onSuccess:()=>{qc.invalidateQueries({queryKey:getGetAutoCraftWorkOrderQueryKey(id)});qc.invalidateQueries({queryKey:getGetAutoCraftWorkOrdersQueryKey()});}});
   const addLine=()=>{if(!lineName.trim())return;const next=[...items,{name:lineName.trim(),category:'service' as const,quantity:1,unitPrice:Number(linePrice)||0,approvalStatus:'not_required' as const,employeeId:order?.employeeId??null}];saveEstimate.mutate({orderId:id,data:{items:next,discountPercent:Number(discount||order?.estimate.discountPercent||0)}},{onSuccess:()=>{qc.invalidateQueries({queryKey:getGetAutoCraftWorkOrderQueryKey(id)});qc.invalidateQueries({queryKey:getGetAutoCraftWorkOrdersQueryKey()});setLineName('');setLinePrice('');}});};
   const uploadFile=(e:ChangeEvent<HTMLInputElement>,category:'before'|'process'|'after')=>{const file=e.target.files?.[0];if(file)upload.mutate({orderId:id,data:{file,category}},{onSuccess:()=>qc.invalidateQueries({queryKey:getGetAutoCraftWorkOrderQueryKey(id)})});};
@@ -272,9 +306,18 @@ function OrderDetail() {
       <Panel className="p-5"><div className="mb-4 flex items-center justify-between"><div><div className="eyebrow">Приёмка автомобиля</div><h2 className="mt-1 font-semibold">Осмотр и состояние</h2></div><span className="text-xs text-muted-foreground">{dateText(order.createdAt)}</span></div>
         <div className="grid gap-3 sm:grid-cols-3"><label className="text-xs text-muted-foreground">Пробег, км<input className="field mt-1.5" type="number" value={odometer||order.odometer||''} onChange={e=>setOdometer(e.target.value)} data-testid="input-odometer"/></label><label className="text-xs text-muted-foreground">Топливо, %<input className="field mt-1.5" type="number" min="0" max="100" value={fuel} onChange={e=>setFuel(e.target.value)} data-testid="input-fuel"/></label><label className="text-xs text-muted-foreground">Примечание<input className="field mt-1.5" value={conditionNotes||order.inspection?.conditionNotes||''} onChange={e=>setConditionNotes(e.target.value)} placeholder="Состояние кузова, салона…" data-testid="input-condition-notes"/></label></div>
         <div className="mt-3"><div className="mb-2 text-xs font-semibold text-muted-foreground">Документы при приёмке</div><div className="flex flex-wrap gap-2">{Object.entries({registration_certificate:'СТС',insurance:'Полис',power_of_attorney:'Доверенность',service_book:'Сервисная книжка',other:'Другое'}).map(([key,label])=><label key={key} className="flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-xs"><input type="checkbox" checked={documents.includes(key)} onChange={e=>setDocuments(e.target.checked?[...documents,key]:documents.filter(d=>d!==key))} data-testid={`checkbox-document-${key}`}/>{label}</label>)}</div></div>
-        <div className="mt-5 rounded-xl bg-muted/55 p-4"><div className="mb-3 flex items-center justify-between"><div><div className="eyebrow">Карта повреждений</div><p className="mt-1 text-xs text-muted-foreground">Нажмите на схему, чтобы отметить дефект.</p></div><span className="text-xs text-muted-foreground">{damage.length+(order.inspection?.damage.length??0)} отметок</span></div>
-          <div className="relative mx-auto max-w-[440px]"><svg viewBox="0 0 540 190" role="img" aria-label="Схема автомобиля, отметьте повреждения кликом" className="h-auto w-full cursor-crosshair" onClick={e=>{const r=e.currentTarget.getBoundingClientRect();const x=Math.round(((e.clientX-r.left)/r.width)*100);const y=Math.round(((e.clientY-r.top)/r.height)*100);setDamage([...damage,{part:'Кузов',x,y,severity:'minor',description:'Отметка осмотра'}]);}} data-testid="svg-damage-map"><path d="M62 114 87 87q12-12 42-15l67-6q23-30 50-34h78q28 5 48 34l61 8q24 4 34 22l12 25v24H55v-17q0-7 7-14Z" fill="#c8c8c2" stroke="#686c69" strokeWidth="3"/><path d="m207 71 16-24q8-8 25-9h67q17 2 26 13l17 22-151-2Z" fill="#89908b" stroke="#686c69" strokeWidth="2"/><path d="m61 125 410 0M103 85l-8 52m323-58 22 58" stroke="#686c69" strokeWidth="2"/><circle cx="145" cy="143" r="20" fill="#373b39"/><circle cx="145" cy="143" r="8" fill="#b5b6b0"/><circle cx="396" cy="143" r="20" fill="#373b39"/><circle cx="396" cy="143" r="8" fill="#b5b6b0"/>{(order.inspection?.damage??[]).map((d,i)=><g key={`existing-${i}`}><circle cx={`${d.x*5.4}`} cy={`${d.y*1.9}`} r="8" fill="#b45448" stroke="#fff" strokeWidth="2"/><text x={`${d.x*5.4+10}`} y={`${d.y*1.9+4}`} fontSize="12" fill="#793b34">{d.part}</text></g>)}{damage.map((d,i)=><circle key={`new-${i}`} cx={`${d.x*5.4}`} cy={`${d.y*1.9}`} r="8" fill="#b45448" stroke="#fff" strokeWidth="2"/> )}</svg></div>
-          {damage.length>0&&<button className="mt-1 text-xs text-primary underline" onClick={()=>setDamage([])} data-testid="button-clear-damage">Очистить новые отметки</button>}
+        <div className="mt-5 rounded-xl bg-muted/55 p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <div><div className="eyebrow">Карта повреждений</div><p className="mt-1 text-xs text-muted-foreground">Отметки сохраняются в осмотре и PDF-актах.</p></div>
+            <span className="text-xs text-muted-foreground" data-testid="text-damage-count">{damage.length+(order.inspection?.damage.length??0)} отметок</span>
+          </div>
+          <VehicleDamageMap
+            savedDamage={order.inspection?.damage??[]}
+            newDamage={damage}
+            onAdd={(mark)=>setDamage(current=>[...current,mark])}
+            onChange={(index,mark)=>setDamage(current=>current.map((entry,i)=>i===index?mark:entry))}
+            onRemove={(index)=>setDamage(current=>current.filter((_,i)=>i!==index))}
+          />
         </div><div className="mt-4 flex flex-wrap items-center justify-between gap-3"><span className="text-xs text-muted-foreground">Состояние фиксируется в электронной карте заказа.</span><button onClick={saveInspectionNow} disabled={saveInspection.isPending} className="btn btn-primary" data-testid="button-save-inspection">{saveInspection.isPending?'Сохраняем…':'Сохранить осмотр'}</button></div>{saveInspection.isError&&<p className="mt-2 text-xs text-destructive">Осмотр не сохранён. Повторите попытку.</p>}</Panel>
       {isManager&&<Panel className="p-5"><div className="eyebrow">Расчёт работ</div><div className="mt-1 flex items-center justify-between"><h2 className="font-semibold">Предварительная смета</h2><span className="text-xs text-muted-foreground">{order.estimate.items.length} позиции</span></div>
         <div className="mt-4 space-y-2">{order.estimate.items.map(line=><div key={line.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-3 py-2.5" data-testid={`estimate-line-${line.id}`}><div className="min-w-0"><div className="truncate text-sm font-medium">{line.name}</div><div className="mt-0.5 text-[11px] text-muted-foreground">{line.quantity} × {rub(line.unitPrice)}{line.employeeName?` · ${line.employeeName}`:''}</div></div><div className="text-right"><div className="text-sm font-semibold">{rub(line.subtotal)}</div><div className="text-[10px] text-muted-foreground">{line.approvalStatus==='pending'?'Ждёт согласования':line.approvalStatus==='approved'?'Согласовано':''}</div></div></div>)}
@@ -389,8 +432,24 @@ function Public() {
   if(landing.isLoading)return <div className="min-h-[100dvh] bg-[#202323] p-5"><div className="skeleton mx-auto mt-24 h-96 max-w-5xl"/></div>;
   if(landing.isError||!landing.data)return <div className="min-h-[100dvh] bg-[#202323] p-6 text-center text-white"><h1 className="mt-28 text-2xl">Сайт сервиса временно недоступен</h1><button className="btn btn-primary mt-5" onClick={()=>landing.refetch()} data-testid="button-public-retry">Повторить</button></div>;
   const site=landing.data;
+  const phoneDigits=site.phone.replace(/\D/g,'');
+  const phoneHref=`${site.phone.trim().startsWith('+')?'+':''}${phoneDigits}`;
   return <div className="min-h-[100dvh] bg-[#202323] text-[#f4f0e8]">
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#202323]/90 backdrop-blur-md"><div className="mx-auto flex max-w-[1240px] items-center justify-between px-5 py-4"><Link href="/public" className="display flex items-center gap-2 text-lg font-bold" data-testid="public-brand"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#aa704b] text-[#202323]"><Wrench size={16}/></span>AutoCraft <span className="-ml-2 text-[#d09b75]">55</span></Link><nav className="hidden items-center gap-7 text-xs text-white/60 md:flex"><a href="#services">Услуги</a><a href="#approach">Подход</a><a href="#booking">Запись</a></nav><a href={`tel:${site.phone}`} className="text-xs font-semibold text-[#dfb391]" data-testid="link-public-phone">{site.phone}</a></div></header>
+    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#202323]/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-5">
+        <Link href="/" className="display flex items-center gap-2 text-lg font-bold" data-testid="public-brand"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#aa704b] text-[#202323]"><Wrench size={16}/></span>AutoCraft <span className="-ml-2 text-[#d09b75]">55</span></Link>
+        <div className="order-2 flex flex-1 justify-end gap-2 sm:order-3 sm:flex-none">
+          <Link href="/login" className="btn !min-h-10 !px-3 text-[10px] sm:text-xs" aria-label="Демо CRM — вход для сотрудников" data-testid="button-public-demo-login">
+            <Users size={14}/><span className="hidden sm:inline">Демо CRM · вход для сотрудников</span><span className="sm:hidden">Демо CRM</span>
+          </Link>
+          <Link href={`/track/${DEMO_TRACKER_TOKEN}`} className="btn border border-white/20 !min-h-10 !px-3 text-[10px] text-white sm:text-xs" aria-label="Пример трекера автомобиля для клиента" data-testid="button-public-demo-tracker">
+            <CarFront size={14}/><span className="hidden md:inline">Пример трекера авто для клиента</span><span className="md:hidden">Трекер</span>
+          </Link>
+        </div>
+        <nav className="order-3 hidden items-center gap-7 text-xs text-white/60 lg:flex"><a href="#services">Услуги</a><a href="#approach">Подход</a><a href="#booking">Запись</a></nav>
+        {phoneDigits.length>=7&&<a href={`tel:${phoneHref}`} className="hidden text-xs font-semibold text-[#dfb391] xl:block" data-testid="link-public-phone">{site.phone}</a>}
+      </div>
+    </header>
     <main>
       <section className="relative mx-auto grid min-h-[620px] max-w-[1240px] items-center gap-8 overflow-hidden px-5 py-12 lg:grid-cols-[.95fr_1.05fr] lg:py-16"><div className="absolute inset-y-0 right-0 hidden w-[64%] lg:block"><img src={appAsset('images/autocraft-hero.jpg')} alt="Автомобиль в студии AutoCraft 55" className="h-full w-full object-cover opacity-80" fetchPriority="high"/><div className="absolute inset-0 bg-gradient-to-r from-[#202323] via-[#202323]/65 to-transparent"/></div><div className="relative z-10 max-w-xl"><div className="mb-6 inline-flex items-center gap-2 border border-[#d09b75]/35 px-3 py-2 text-[10px] uppercase tracking-[.18em] text-[#d09b75]"><span className="h-1.5 w-1.5 rounded-full bg-[#d09b75]"/> Студия ухода за автомобилем · Омск</div><h1 className="display text-5xl font-semibold leading-[.98] tracking-[-.045em] sm:text-6xl">Блеск, который<br/><span className="text-[#d09b75]">держит дистанцию.</span></h1><p className="mt-6 max-w-md text-base leading-7 text-white/60">Деликатный уход, защита кузова и сервис с точным пониманием каждой детали.</p><div className="mt-8 flex flex-wrap gap-3"><a href="#booking" className="btn bg-[#bd835c] text-[#202323]" data-testid="button-hero-booking">Записаться на сервис <ArrowRight size={16}/></a><a href="#services" className="btn border border-white/20 text-white" data-testid="button-hero-services">Посмотреть услуги</a></div><div className="mt-12 flex gap-8 border-t border-white/15 pt-5"><div><div className="display text-xl font-semibold">Демо</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/45">примерный прайс</div></div><div><div className="display text-xl font-semibold">Каждый этап</div><div className="mt-1 text-[10px] uppercase tracking-wider text-white/45">прозрачен клиенту</div></div></div></div><div className="relative z-10 lg:hidden"><img src={appAsset('images/autocraft-hero.jpg')} alt="Детейлинг-студия AutoCraft 55" className="h-[320px] w-full rounded-xl object-cover" fetchPriority="high"/></div><div className="absolute bottom-8 right-5 hidden text-right text-[10px] uppercase tracking-[.2em] text-white/40 lg:block">Точная работа<br/>в правильном свете</div></section>
       <section id="services" className="bg-[#e9e5dc] py-16 text-[#292c2a]"><div className="mx-auto max-w-[1240px] px-5"><div className="flex flex-wrap items-end justify-between gap-4"><div><div className="eyebrow !text-[#9b603b]">Сервис без догадок</div><h2 className="display mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Уход по делу</h2></div><p className="max-w-sm text-sm leading-6 text-[#6e716d]">В каталоге указаны демонстрационные цены. Уточните и замените их перед запуском.</p></div>{site.services.length?<div className="mt-8 grid gap-3 md:grid-cols-2">{site.services.map((s,i)=><article key={s.id} className="flex flex-wrap items-center justify-between gap-4 border border-[#d2cec4] bg-[#f2efe8] p-5" data-testid={`public-service-${s.id}`}><div className="flex items-start gap-4"><span className="display text-xs text-[#a26843]">0{i+1}</span><div><div className="eyebrow !text-[#888981]">{categoryNames[s.category]}</div><h3 className="mt-1 font-semibold">{s.name}</h3><p className="mt-1 max-w-md text-xs leading-5 text-[#777970]">{s.description}</p></div></div><div className="text-right"><div className="display text-lg font-semibold">{rub(s.basePrice)}</div><div className="text-[10px] text-[#777970]">от · {s.durationMinutes} мин</div></div></article>)}</div>:<div className="mt-8 rounded-xl border border-dashed border-[#bdb9af] p-10 text-center text-sm text-[#777970]">Прайс-лист сейчас обновляется. Позвоните нам, чтобы узнать стоимость.</div>}</div></section>
@@ -440,7 +499,7 @@ function MainApp() {
   const advisorLocked=user?.role==='advisor'&&['/services','/team','/bays'].some(p=>path===p||path.startsWith(`${p}/`));
   const roleLocked=detailerLocked||advisorLocked;
   useEffect(()=>{if(roleLocked)setLocation(user?.role==='detailer'?'/orders':'/');},[roleLocked,setLocation,user?.role]);
-  if(path==='/public')return <Public/>;
+  if(path==='/'||path==='/public')return <Public/>;
   if(path.startsWith('/track/'))return <Tracking/>;
   if(path==='/login')return <Login/>;
   if(session.isLoading)return <div className="min-h-[100dvh] bg-background p-8"><div className="skeleton mx-auto mt-24 h-[420px] max-w-4xl"/></div>;
@@ -449,7 +508,7 @@ function MainApp() {
   const role=authenticatedUser.role;
   if(roleLocked)return null;
   return <Shell user={authenticatedUser} logout={doLogout}><Switch>
-    <Route path="/" component={()=> <Dashboard role={role} userId={authenticatedUser.id}/>}/>
+    <Route path="/dashboard" component={()=> <Dashboard role={role} userId={authenticatedUser.id}/>}/>
     <Route path="/orders" component={Orders}/>
     <Route path="/orders/:id" component={OrderDetail}/>
     <Route path="/appointments" component={Appointments}/>

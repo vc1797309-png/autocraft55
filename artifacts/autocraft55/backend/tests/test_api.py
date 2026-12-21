@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from app.security import DEMO_PASSWORD
+from app.routes.public import DEMO_TRACKER_TOKEN
 
 
 def _login(client, role: str = "advisor") -> dict:
@@ -160,10 +161,72 @@ def test_private_tracker_approval_and_pdf(api_client):
     assert pdf.status_code == 200
     assert pdf.headers["content-type"] == "application/pdf"
     assert pdf.content.startswith(b"%PDF")
+    assert b"/FontFile2" in pdf.content
+    assert b"/ToUnicode" in pdf.content
+
+    saved_inspection = client.put(
+        f"/api/autocraft55/work-orders/{order['id']}/inspection",
+        json={
+            "odometer": 60000,
+            "fuelPercent": 64,
+            "conditionNotes": "Осмотр выполнен при хорошем освещении.",
+            "documents": [],
+            "damage": [
+                {
+                    "part": "Капот",
+                    "x": 50,
+                    "y": 28,
+                    "severity": "medium",
+                    "description": "Царапина у переднего края.",
+                }
+            ],
+        },
+    )
+    assert saved_inspection.status_code == 200, saved_inspection.text
+    assert saved_inspection.json()["damage"] == [
+        {
+            "id": saved_inspection.json()["damage"][0]["id"],
+            "part": "Капот",
+            "x": 50,
+            "y": 28,
+            "severity": "medium",
+            "description": "Царапина у переднего края.",
+        }
+    ]
+    updated_pdf = client.get(
+        f"/api/autocraft55/work-orders/{order['id']}/repair-order.pdf"
+    )
+    assert updated_pdf.status_code == 200
+    assert b"/FontFile2" in updated_pdf.content
+    assert b"/ToUnicode" in updated_pdf.content
 
     rotated = client.post(f"/api/autocraft55/work-orders/{order['id']}/tracking-link").json()
     assert client.get(f"/api/autocraft55/public/track/{token}").status_code == 404
     assert client.get(f"/api/autocraft55/public/track/{rotated['token']}").status_code == 200
+
+
+def test_demo_tracker_opens_a_seeded_active_order_and_photo(api_client, monkeypatch):
+    monkeypatch.setenv("AUTOCRAFT_DEMO_ENABLED", "true")
+    response = api_client.get(
+        f"/api/autocraft55/public/track/{DEMO_TRACKER_TOKEN}"
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["orderNumber"].endswith("-0005")
+    assert payload["status"] == "in_progress"
+    assert "clientPhone" not in payload
+    assert payload["photos"]
+
+    photo = payload["photos"][0]
+    public_photo = api_client.get(photo["fileUrl"])
+    assert public_photo.status_code == 200
+    assert public_photo.content.startswith(b"\xff\xd8\xff")
+
+    monkeypatch.setenv("AUTOCRAFT_DEMO_ENABLED", "false")
+    disabled = api_client.get(
+        f"/api/autocraft55/public/track/{DEMO_TRACKER_TOKEN}"
+    )
+    assert disabled.status_code == 404
 
 
 def test_photo_upload_checks_size_mime_and_tracker_access(api_client):

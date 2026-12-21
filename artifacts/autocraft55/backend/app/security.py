@@ -13,10 +13,14 @@ from .schemas import Role
 
 
 APP_ENV = os.environ.get("APP_ENV", "development").lower()
-DEMO_PASSWORD = (
-    os.environ.get("AUTOCRAFT_DEMO_PASSWORD")
-    or os.environ.get("DEMO_PASSWORD")
-    or "AutoCraft-Demo-Only-2026"
+configured_demo_password = os.environ.get("AUTOCRAFT_DEMO_PASSWORD") or os.environ.get("DEMO_PASSWORD")
+demo_enabled = os.environ.get("AUTOCRAFT_DEMO_ENABLED", "true").lower() != "false"
+if APP_ENV == "production" and demo_enabled and not configured_demo_password:
+    raise RuntimeError(
+        "Set AUTOCRAFT_DEMO_PASSWORD or disable AUTOCRAFT_DEMO_ENABLED in production."
+    )
+DEMO_PASSWORD = configured_demo_password or (
+    "AutoCraft-Demo-Only-2026" if APP_ENV != "production" else ""
 )
 
 

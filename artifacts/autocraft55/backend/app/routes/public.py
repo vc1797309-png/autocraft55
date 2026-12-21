@@ -11,17 +11,37 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..helpers import add_activity, now_utc, public_tracking_payload
-from ..models import Appointment, EstimateLine, Photo, Service, WorkOrder
+from ..models import Appointment, Client, EstimateLine, Photo, Service, WorkOrder
 from ..pricing import order_total
 from ..schemas import ApprovalInput, ApprovalRead, AppointmentInput, AppointmentReceipt, PublicLanding, PublicTrackingRead
 from ..storage import read_bytes
 
 logger = logging.getLogger("autocraft55.public")
 router = APIRouter(prefix="/api/autocraft55/public")
+DEMO_TRACKER_TOKEN = "autocraft55-public-demo-tracker-token-2026"
+DEMO_TRACKER_ORDER_SUFFIX = "-0005"
 
 
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def _tracking_order(db: Session, token: str) -> WorkOrder | None:
+    if token == DEMO_TRACKER_TOKEN:
+        if os.environ.get("AUTOCRAFT_DEMO_ENABLED", "true").lower() == "false":
+            return None
+        return db.scalar(
+            select(WorkOrder)
+            .join(Client, Client.id == WorkOrder.client_id)
+            .where(WorkOrder.number.like(f"AC-%{DEMO_TRACKER_ORDER_SUFFIX}"))
+            .where(Client.email == "client05@example.invalid")
+            .order_by(WorkOrder.id.desc())
+        )
+    if len(token) < 32 or len(token) > 128:
+        return None
+    return db.scalar(
+        select(WorkOrder).where(WorkOrder.tracking_token_hash == _token_hash(token))
+    )
 
 
 def _public_base_url() -> str:
@@ -139,11 +159,7 @@ def create_appointment(
 
 @router.get("/track/{token}", response_model=PublicTrackingRead)
 def public_tracking(token: str, db: Session = Depends(get_db)) -> dict:
-    if len(token) < 32 or len(token) > 128:
-        raise HTTPException(status_code=404, detail="Ссылка не найдена.")
-    order = db.scalar(
-        select(WorkOrder).where(WorkOrder.tracking_token_hash == _token_hash(token))
-    )
+    order = _tracking_order(db, token)
     if not order:
         raise HTTPException(status_code=404, detail="Ссылка не найдена или уже заменена.")
     return public_tracking_payload(db, order, token)
@@ -156,11 +172,7 @@ def approve_extra_work(
     payload: ApprovalInput,
     db: Session = Depends(get_db),
 ) -> dict:
-    if len(token) < 32 or len(token) > 128:
-        raise HTTPException(status_code=404, detail="Ссылка не найдена.")
-    order = db.scalar(
-        select(WorkOrder).where(WorkOrder.tracking_token_hash == _token_hash(token))
-    )
+    order = _tracking_order(db, token)
     line = db.get(EstimateLine, item_id)
     if not order or not line or line.order_id != order.id or line.approval_status != "pending":
         raise HTTPException(status_code=404, detail="Ожидающая согласования работа не найдена.")
@@ -186,11 +198,7 @@ def public_photo(
     photo_id: int,
     db: Session = Depends(get_db),
 ) -> Response:
-    if len(token) < 32 or len(token) > 128:
-        raise HTTPException(status_code=404, detail="Файл не найден.")
-    order = db.scalar(
-        select(WorkOrder).where(WorkOrder.tracking_token_hash == _token_hash(token))
-    )
+    order = _tracking_order(db, token)
     photo = db.get(Photo, photo_id)
     if not order or not photo or photo.order_id != order.id:
         raise HTTPException(status_code=404, detail="Файл не найден.")

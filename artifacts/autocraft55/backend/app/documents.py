@@ -25,7 +25,9 @@ def _font_name() -> str:
             if "AutoCraftSans" not in pdfmetrics.getRegisteredFontNames():
                 pdfmetrics.registerFont(TTFont("AutoCraftSans", candidate))
             return "AutoCraftSans"
-    return "Helvetica"
+    raise RuntimeError(
+        "A Cyrillic-capable PDF font was not found. Install DejaVu Sans or set AUTOCRAFT_PDF_FONT."
+    )
 
 
 def _money(value: int) -> str:
@@ -162,6 +164,64 @@ def work_order_pdf(
         )
     )
     story.extend([total_table, Spacer(1, 20)])
+    damage = inspection.get("damage", []) if inspection else []
+    story.append(Paragraph("Отметки повреждений при осмотре", styles["Heading2"]))
+    if damage:
+        severity_labels = {
+            "minor": "Незначительное",
+            "medium": "Среднее",
+            "major": "Серьёзное",
+        }
+        damage_rows: list[list[object]] = [
+            [
+                Paragraph("Деталь", styles["Normal"]),
+                Paragraph("Уровень", styles["Normal"]),
+                Paragraph("Описание", styles["Normal"]),
+            ]
+        ]
+        for mark in damage:
+            damage_rows.append(
+                [
+                    Paragraph(escape(str(mark.get("part") or "—")), styles["Normal"]),
+                    Paragraph(
+                        severity_labels.get(str(mark.get("severity")), "Не указан"),
+                        styles["Normal"],
+                    ),
+                    Paragraph(
+                        escape(str(mark.get("description") or "Описание не заполнено.")),
+                        styles["Normal"],
+                    ),
+                ]
+            )
+        damage_table = Table(
+            damage_rows,
+            colWidths=[142, 100, 261],
+            repeatRows=1,
+            hAlign="LEFT",
+        )
+        damage_table.setStyle(
+            TableStyle(
+                [
+                    ("FONTNAME", (0, 0), (-1, -1), font),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8),
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eceeea")),
+                    ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#d8ddda")),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ]
+            )
+        )
+        story.extend([damage_table, Spacer(1, 12)])
+    else:
+        story.extend(
+            [
+                Paragraph("Повреждений не отмечено.", styles["Normal"]),
+                Spacer(1, 12),
+            ]
+        )
     if inspection and inspection["conditionNotes"]:
         story.extend(
             [

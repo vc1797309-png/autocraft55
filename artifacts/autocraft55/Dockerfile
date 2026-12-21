@@ -11,6 +11,7 @@ RUN pnpm install --filter @workspace/autocraft55... --frozen-lockfile
 COPY artifacts/autocraft55 ./artifacts/autocraft55
 COPY lib/api-client-react ./lib/api-client-react
 COPY tsconfig.base.json ./tsconfig.base.json
+RUN pnpm --filter @workspace/autocraft55 run typecheck
 RUN PORT=8080 BASE_PATH=/ pnpm --filter @workspace/autocraft55 run build
 
 FROM python:3.11-slim AS app
