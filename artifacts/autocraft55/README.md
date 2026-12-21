@@ -30,10 +30,11 @@ docker build -f artifacts/autocraft55/Dockerfile -t autocraft55:local .
 Запустите контейнер на порту 8080:
 
 ```sh
+cp artifacts/autocraft55/.env.example artifacts/autocraft55/.env
 docker run --env-file artifacts/autocraft55/.env -p 8080:8080 autocraft55:local
 ```
 
-Перед запуском задайте `DATABASE_URL`, `SESSION_SECRET`, `AUTOCRAFT_DEMO_PASSWORD` и `PUBLIC_APP_URL`. Для новой базы разработки включите `AUTOCRAFT_INIT_DB=true` и `AUTOCRAFT_SEED_DEMO=true`. Создание схемы и демоданных можно безопасно повторять. Если схему рабочей базы обновляют отдельно, отключите `AUTOCRAFT_INIT_DB` после первоначальной настройки.
+Перед запуском заполните `artifacts/autocraft55/.env`: задайте `DATABASE_URL`, `SESSION_SECRET`, `AUTOCRAFT_DEMO_PASSWORD` и `PUBLIC_APP_URL`. Для новой базы разработки включите `AUTOCRAFT_INIT_DB=true` и `AUTOCRAFT_SEED_DEMO=true`. Создание схемы и демоданных можно безопасно повторять. Если схему рабочей базы обновляют отдельно, отключите `AUTOCRAFT_INIT_DB` после первоначальной настройки. Не добавляйте заполненный `.env` в репозиторий.
 
 Контейнер запускает собранное приложение React и API FastAPI в одном процессе на порту 8080. Эндпоинт `GET /health` проверяет доступность API и базы данных. Документация API доступна по адресу `/api/autocraft55/docs`.
 
