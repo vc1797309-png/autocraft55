@@ -15,14 +15,15 @@
 
 Для запуска нужны Docker, PostgreSQL и заданные переменные `DATABASE_URL`, `SESSION_SECRET`, `AUTOCRAFT_DEMO_PASSWORD` и `PUBLIC_APP_URL`. Для новой демонстрационной базы включите `AUTOCRAFT_INIT_DB=true` и `AUTOCRAFT_SEED_DEMO=true`.
 
-Соберите образ из корня репозитория и запустите его на порту 8080:
+Соберите образ, создайте файл настроек на основе примера, заполните его и запустите контейнер на порту 8080:
 
 ```sh
 docker build -f artifacts/autocraft55/Dockerfile -t autocraft55:local .
+cp artifacts/autocraft55/.env.example artifacts/autocraft55/.env
 docker run --env-file artifacts/autocraft55/.env -p 8080:8080 autocraft55:local
 ```
 
-Контейнер обслуживает веб-приложение и API. Состояние API и базы данных проверяется по адресу `http://localhost:8080/health`. Перед работой с реальными клиентами настройте постоянную базу данных и S3-совместимое хранилище файлов.
+Не добавляйте заполненный `.env` в репозиторий. Контейнер обслуживает веб-приложение и API. Состояние API и базы данных проверяется по адресу `http://localhost:8080/health`. Перед работой с реальными клиентами настройте постоянную базу данных и S3-совместимое хранилище файлов.
 
 ## Документация
 
