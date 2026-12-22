@@ -11,6 +11,7 @@ RUN pnpm install --filter @workspace/autocraft55... --frozen-lockfile
 COPY artifacts/autocraft55 ./artifacts/autocraft55
 COPY lib/api-client-react ./lib/api-client-react
 COPY tsconfig.base.json ./tsconfig.base.json
+RUN pnpm exec tsc --build lib/api-client-react/tsconfig.json
 RUN pnpm --filter @workspace/autocraft55 run typecheck
 ARG PUBLIC_APP_URL
 ARG SITE_URL
