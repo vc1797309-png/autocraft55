@@ -101,3 +101,7 @@ docker run --rm --env-file artifacts/autocraft55/.env -p 8080:8080 autocraft55:l
 - `backend/tests/` — проверки API и сценариев демонстрации.
 - `public/images/` — изображения публичной страницы и демо-заказов.
 - `Dockerfile` — проверка типов, сборка React и упаковка сайта вместе с API.
+
+### Публичное SEO
+
+Перед production-сборкой задайте `PUBLIC_APP_URL` или `SITE_URL` с публичным HTTPS-адресом приложения. Vite сформирует абсолютные canonical/Open Graph-ссылки, `robots.txt` и `sitemap.xml`; без переменной sitemap намеренно остаётся без выдуманного домена. При контейнерной сборке передайте URL в build stage через `--build-arg PUBLIC_APP_URL=...` или `--build-arg SITE_URL=...`.

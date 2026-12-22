@@ -1497,6 +1497,1199 @@ export interface AutoCraftReminder {
   message: string;
 }
 
+export type OspRole = typeof OspRole[keyof typeof OspRole];
+
+
+export const OspRole = {
+  admin: 'admin',
+  dispatcher: 'dispatcher',
+  worker: 'worker',
+} as const;
+
+export type OspIndustry = typeof OspIndustry[keyof typeof OspIndustry];
+
+
+export const OspIndustry = {
+  cleaning: 'cleaning',
+  water: 'water',
+  windows: 'windows',
+  cargo: 'cargo',
+} as const;
+
+export type OspOrderStatus = typeof OspOrderStatus[keyof typeof OspOrderStatus];
+
+
+export const OspOrderStatus = {
+  new: 'new',
+  confirmed: 'confirmed',
+  assigned: 'assigned',
+  on_way: 'on_way',
+  in_progress: 'in_progress',
+  completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export type OspPaymentMethod = typeof OspPaymentMethod[keyof typeof OspPaymentMethod];
+
+
+export const OspPaymentMethod = {
+  cash: 'cash',
+  sbp: 'sbp',
+} as const;
+
+export type OspPaymentStatus = typeof OspPaymentStatus[keyof typeof OspPaymentStatus];
+
+
+export const OspPaymentStatus = {
+  unpaid: 'unpaid',
+  cash_received: 'cash_received',
+  sbp_received: 'sbp_received',
+} as const;
+
+export type OspPhotoCategory = typeof OspPhotoCategory[keyof typeof OspPhotoCategory];
+
+
+export const OspPhotoCategory = {
+  before: 'before',
+  process: 'process',
+  after: 'after',
+} as const;
+
+export interface OspUser {
+  id: string;
+  name: string;
+  email: string;
+  role: OspRole;
+  /** @nullable */
+  teamName?: string | null;
+}
+
+export interface OspSession {
+  authenticated: boolean;
+  user: OspUser | null;
+}
+
+export interface OspDemoRole {
+  role: OspRole;
+  title: string;
+  name: string;
+  email: string;
+}
+
+export interface OspDemoInfo {
+  enabled: boolean;
+  showPassword: boolean;
+  roles: OspDemoRole[];
+  /** @nullable */
+  passwordHint: string | null;
+}
+
+export interface OspLoginInput {
+  role: OspRole;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  password: string;
+}
+
+export interface OspDemoLoginInput {
+  role: OspRole;
+}
+
+export interface OspCalculatorField {
+  key: string;
+  label: string;
+  unit: string;
+  min: number;
+  max: number;
+  step: number;
+  defaultValue: number;
+}
+
+export type OspServicePricingModel = typeof OspServicePricingModel[keyof typeof OspServicePricingModel];
+
+
+export const OspServicePricingModel = {
+  flat: 'flat',
+  per_room: 'per_room',
+  per_area: 'per_area',
+  per_item: 'per_item',
+  per_window: 'per_window',
+  per_tonne: 'per_tonne',
+} as const;
+
+export interface OspService {
+  id: number;
+  profileSlug: string;
+  name: string;
+  category: string;
+  description: string;
+  unit: string;
+  basePrice: number;
+  pricingModel: OspServicePricingModel;
+  calculatorFields: OspCalculatorField[];
+}
+
+export interface OspServiceUpdate {
+  /**
+     * @minimum 0
+     * @maximum 10000000
+     */
+  basePrice: number;
+  active: boolean;
+}
+
+export interface OspPublicProfile {
+  slug: string;
+  name: string;
+  industry: OspIndustry;
+  subtitle: string;
+  phone: string;
+  city: string;
+  heroImage: string;
+  color: string;
+  accentColor: string;
+  address: string;
+  telegramAvailable: boolean;
+  services: OspService[];
+}
+
+export interface OspCalculationParameters {
+  /** @minimum 0 */
+  quantity?: number;
+  /** @minimum 0 */
+  area?: number;
+  /** @minimum 0 */
+  rooms?: number;
+  /** @minimum 0 */
+  bathrooms?: number;
+  /** @minimum 0 */
+  windows?: number;
+  /** @minimum 0 */
+  sofa?: number;
+  /**
+     * @minimum 0
+     * @maximum 1
+     */
+  urgent?: number;
+  /** @minimum 0 */
+  floors?: number;
+  /** @minimum 0 */
+  tonnage?: number;
+  /** @minimum 0 */
+  volume?: number;
+  /** @minimum 0 */
+  bottles?: number;
+  /** @minimum 0 */
+  returnedBottles?: number;
+  /** @minimum 0 */
+  distanceKm?: number;
+  /** @maxLength 1000 */
+  comment?: string;
+}
+
+export interface OspCalculationInput {
+  profileSlug: string;
+  /** @minimum 1 */
+  serviceId: number;
+  parameters: OspCalculationParameters;
+}
+
+export interface OspEstimateLine {
+  title: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  total: number;
+}
+
+export interface OspEstimate {
+  profileSlug: string;
+  serviceId: number;
+  lines: OspEstimateLine[];
+  subtotal: number;
+  total: number;
+  notes: string[];
+}
+
+export interface OspOrder {
+  id: number;
+  orderNumber: string;
+  profileSlug: string;
+  serviceName: string;
+  customerName: string;
+  customerPhone: string;
+  district: string;
+  address: string;
+  status: OspOrderStatus;
+  statusLabel: string;
+  /** @nullable */
+  scheduledAt: string | null;
+  /** @nullable */
+  teamId: number | null;
+  /** @nullable */
+  teamName: string | null;
+  /** @nullable */
+  workerName: string | null;
+  total: number;
+  paymentStatus: OspPaymentStatus;
+  paymentMethod: OspPaymentMethod | null;
+  quantity: number;
+  unit: string;
+  createdAt: string;
+  updatedAt: string;
+  /** @nullable */
+  trackerUrl: string | null;
+  /** @nullable */
+  latitude: number | null;
+  /** @nullable */
+  longitude: number | null;
+  /** @nullable */
+  comment: string | null;
+}
+
+export interface OspOrderInput {
+  profileSlug: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  customerName: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  customerPhone: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  district: string;
+  /**
+     * @minLength 4
+     * @maxLength 240
+     */
+  address: string;
+  /** @minimum 1 */
+  serviceId: number;
+  parameters: OspCalculationParameters;
+  /** @nullable */
+  scheduledAt?: string | null;
+  /** @nullable */
+  teamId?: number | null;
+  /** @maxLength 1000 */
+  comment?: string;
+}
+
+export interface OspOrderUpdate {
+  status?: OspOrderStatus;
+  /** @nullable */
+  scheduledAt?: string | null;
+  /** @nullable */
+  teamId?: number | null;
+  /** @maxLength 1000 */
+  comment?: string;
+}
+
+export interface OspChecklistItem {
+  key: string;
+  title: string;
+  completed: boolean;
+  /** @nullable */
+  completedBy: string | null;
+}
+
+export interface OspChecklistUpdateItem {
+  /**
+     * @minLength 2
+     * @maxLength 40
+     */
+  key: string;
+  completed: boolean;
+}
+
+export interface OspChecklistUpdate {
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  items: OspChecklistUpdateItem[];
+}
+
+export interface OspPaymentInput {
+  method: OspPaymentMethod;
+}
+
+export interface OspPhoto {
+  id: number;
+  orderId: number;
+  fileName: string;
+  contentType: string;
+  size: number;
+  category: OspPhotoCategory;
+  url: string;
+  createdAt: string;
+}
+
+export interface OspOrderDetail {
+  order: OspOrder;
+  lineItems: OspEstimateLine[];
+  photos: OspPhoto[];
+}
+
+export interface OspPhotoUpload {
+  file: Blob | File;
+  category: OspPhotoCategory;
+}
+
+export interface OspTrackingLink {
+  url: string;
+  token: string;
+}
+
+export interface OspCustomer {
+  id: number;
+  profileSlug: string;
+  name: string;
+  phone: string;
+  /** @nullable */
+  email: string | null;
+  district: string;
+  address: string;
+  ordersCount: number;
+  totalSpent: number;
+  /** @nullable */
+  lastOrderAt: string | null;
+  outstandingBottles: number;
+}
+
+export interface OspCustomerInput {
+  profileSlug: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  phone: string;
+  /** @nullable */
+  email?: string | null;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  district: string;
+  /**
+     * @minLength 4
+     * @maxLength 240
+     */
+  address: string;
+  /** @maxLength 1000 */
+  comment?: string;
+}
+
+export interface OspTeamMember {
+  id: number;
+  profileSlug: string;
+  name: string;
+  role: OspRole;
+  teamName: string;
+  phone: string;
+  /** @nullable */
+  vehicle: string | null;
+  workload: number;
+  completedThisMonth: number;
+  payrollPercent: number;
+  active: boolean;
+}
+
+export interface OspTeamMemberUpdate {
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  phone?: string;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  vehicle?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  payrollPercent?: number;
+  active?: boolean;
+}
+
+export interface OspRouteStop {
+  orderId: number;
+  orderNumber: string;
+  customerName: string;
+  phone: string;
+  address: string;
+  district: string;
+  status: OspOrderStatus;
+  /** @nullable */
+  scheduledAt: string | null;
+  latitude: number;
+  longitude: number;
+  total: number;
+  serviceName: string;
+  stopNumber: number;
+  /** @nullable */
+  teamMemberId: number | null;
+  teamMemberName: string;
+  comment: string;
+  paymentStatus: string;
+}
+
+export interface OspInventoryItem {
+  id: number;
+  profileSlug: string;
+  name: string;
+  category: string;
+  unit: string;
+  quantity: number;
+  minimum: number;
+  reserved: number;
+  location: string;
+}
+
+export interface OspInventoryMovementInput {
+  quantity: number;
+  /**
+     * @minLength 2
+     * @maxLength 240
+     */
+  reason: string;
+}
+
+export interface OspActivity {
+  id: number;
+  profileSlug: string;
+  action: string;
+  details: string;
+  actor: string;
+  createdAt: string;
+}
+
+export interface OspDashboardPoint {
+  label: string;
+  revenue: number;
+  orders: number;
+}
+
+export interface OspDashboard {
+  profileSlug: string;
+  period: string;
+  totalRevenue: number;
+  revenueChangePercent: number;
+  orderCount: number;
+  orderChangePercent: number;
+  activeOrders: number;
+  completedToday: number;
+  newLeads: number;
+  averageCheck: number;
+  conversionPercent: number;
+  onTimePercent: number;
+  lowStockCount: number;
+  followUpCount: number;
+  chart: OspDashboardPoint[];
+  recentActivities: OspActivity[];
+}
+
+export interface OspRetentionItem {
+  id: number;
+  customerId: number;
+  customerName: string;
+  phone: string;
+  serviceName: string;
+  lastOrderAt: string;
+  daysSinceOrder: number;
+  reason: string;
+  message: string;
+  channelUrl: string;
+}
+
+export interface OspPayrollRow {
+  employeeName: string;
+  teamName: string;
+  completedOrders: number;
+  revenue: number;
+  payrollPercent: number;
+  payout: number;
+}
+
+export interface OspDistrictStat {
+  district: string;
+  orders: number;
+  revenue: number;
+}
+
+export interface OspProfileStat {
+  profileSlug: string;
+  profileName: string;
+  industry: OspIndustry;
+  orders: number;
+  revenue: number;
+}
+
+export interface OspAnalytics {
+  profileSlug: string;
+  period: string;
+  revenue: number;
+  orderCount: number;
+  averageCheck: number;
+  leads: number;
+  conversionPercent: number;
+  payrollTotal: number;
+  payroll: OspPayrollRow[];
+  districts: OspDistrictStat[];
+  serviceBreakdown: OspDashboardPoint[];
+  profileBreakdown: OspProfileStat[];
+}
+
+export interface OspPublicBookingInput {
+  profileSlug: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  customerName: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  customerPhone: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  district: string;
+  /**
+     * @minLength 4
+     * @maxLength 240
+     */
+  address: string;
+  /** @minimum 1 */
+  serviceId: number;
+  parameters: OspCalculationParameters;
+  /** @nullable */
+  preferredAt?: string | null;
+  /** @maxLength 1000 */
+  comment?: string;
+}
+
+export interface OspBookingReceipt {
+  orderId: number;
+  orderNumber: string;
+  trackerToken: string;
+  trackerUrl: string;
+  estimate: OspEstimate;
+}
+
+export interface OspPublicOrder {
+  orderNumber: string;
+  status: OspOrderStatus;
+  statusLabel: string;
+  customerName: string;
+  /** @nullable */
+  scheduledAt: string | null;
+  total: number;
+  serviceName: string;
+  photos: OspPhoto[];
+  updatedAt: string;
+}
+
+export type DeliveryRole = typeof DeliveryRole[keyof typeof DeliveryRole];
+
+
+export const DeliveryRole = {
+  owner: 'owner',
+  dispatcher: 'dispatcher',
+  courier: 'courier',
+} as const;
+
+export type DeliveryCargoType = typeof DeliveryCargoType[keyof typeof DeliveryCargoType];
+
+
+export const DeliveryCargoType = {
+  parcel: 'parcel',
+  water: 'water',
+  perishable: 'perishable',
+  mixed: 'mixed',
+  pet_food: 'pet_food',
+  farm_box: 'farm_box',
+  meal: 'meal',
+  catering: 'catering',
+  flowers: 'flowers',
+  gift: 'gift',
+  furniture: 'furniture',
+  appliance: 'appliance',
+  pallet: 'pallet',
+} as const;
+
+export type DeliveryServiceProfile = typeof DeliveryServiceProfile[keyof typeof DeliveryServiceProfile];
+
+
+export const DeliveryServiceProfile = {
+  farm: 'farm',
+  meals: 'meals',
+  flowers: 'flowers',
+  cargo: 'cargo',
+} as const;
+
+export type DeliveryOrderStatus = typeof DeliveryOrderStatus[keyof typeof DeliveryOrderStatus];
+
+
+export const DeliveryOrderStatus = {
+  new: 'new',
+  assigned: 'assigned',
+  in_transit: 'in_transit',
+  at_location: 'at_location',
+  delivered: 'delivered',
+  no_answer: 'no_answer',
+  returned: 'returned',
+  cancelled: 'cancelled',
+} as const;
+
+export type DeliveryPaymentMethod = typeof DeliveryPaymentMethod[keyof typeof DeliveryPaymentMethod];
+
+
+export const DeliveryPaymentMethod = {
+  cash: 'cash',
+  sbp: 'sbp',
+  terminal: 'terminal',
+} as const;
+
+export interface DeliveryUser {
+  id: string;
+  name: string;
+  email: string;
+  role: DeliveryRole;
+  phone: string;
+  /** @nullable */
+  driverId: number | null;
+}
+
+export interface DeliverySession {
+  authenticated: boolean;
+  user: DeliveryUser | null;
+}
+
+export interface DeliveryLoginInput {
+  role: DeliveryRole;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  password: string;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  driverId?: number | null;
+}
+
+export interface DeliveryActivity {
+  id: number;
+  action: string;
+  details: string;
+  actor: string;
+  createdAt: string;
+}
+
+export type DeliveryPublicSummaryServiceProfilesItem = {
+  id: DeliveryServiceProfile;
+  title: string;
+  accent: string;
+};
+
+export interface DeliveryPublicSummary {
+  serviceName: string;
+  servicePhone: string;
+  districts: string[];
+  cargoTypes: DeliveryCargoType[];
+  deliveryWindows: string[];
+  heroImageUrl: string;
+  serviceProfiles: DeliveryPublicSummaryServiceProfilesItem[];
+}
+
+export interface DeliveryTariff {
+  district: string;
+  /** @minimum 0 */
+  basePrice: number;
+  /** @minimum 0 */
+  includedWeightKg: number;
+  /** @minimum 0 */
+  pricePerExtraKg: number;
+  /** @minimum 0 */
+  expressFee: number;
+  /** @minimum 0 */
+  floorFee: number;
+}
+
+export type DeliveryCalculationInputProfileDetails = { [key: string]: unknown };
+
+export interface DeliveryCalculationInput {
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  district: string;
+  cargoType: DeliveryCargoType;
+  serviceProfile?: DeliveryServiceProfile;
+  profileDetails?: DeliveryCalculationInputProfileDetails;
+  /**
+     * @minimum 0
+     * @maximum 5000
+     */
+  weightKg: number;
+  express: boolean;
+  /**
+     * @minimum 1
+     * @maximum 40
+     */
+  floor: number;
+  elevator: boolean;
+}
+
+export interface DeliveryEstimate {
+  district: string;
+  basePrice: number;
+  weightCharge: number;
+  expressFee: number;
+  floorFee: number;
+  total: number;
+}
+
+export type DeliveryPublicOrderInputProfileDetails = { [key: string]: unknown };
+
+export interface DeliveryPublicOrderInput {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  customerName: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  customerPhone: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  district: string;
+  /**
+     * @minLength 5
+     * @maxLength 240
+     */
+  address: string;
+  cargoType: DeliveryCargoType;
+  serviceProfile?: DeliveryServiceProfile;
+  profileDetails?: DeliveryPublicOrderInputProfileDetails;
+  /**
+     * @minimum 0
+     * @maximum 5000
+     */
+  weightKg: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  volumeM3: number;
+  express: boolean;
+  /**
+     * @minimum 1
+     * @maximum 40
+     */
+  floor: number;
+  elevator: boolean;
+  /** @nullable */
+  scheduledAt?: string | null;
+  /**
+     * @minLength 5
+     * @maxLength 40
+     */
+  timeWindow: string;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  comment?: string | null;
+}
+
+export interface DeliveryPublicOrderReceipt {
+  orderNumber: string;
+  trackingNumber: string;
+  trackingUrl: string;
+  total: number;
+  timeWindow: string;
+}
+
+export interface DeliveryTimelineEntry {
+  status: DeliveryOrderStatus;
+  label: string;
+  timestamp: string;
+  /** @nullable */
+  note: string | null;
+}
+
+export interface DeliveryPublicTracking {
+  orderNumber: string;
+  status: DeliveryOrderStatus;
+  statusLabel: string;
+  createdAt: string;
+  /** @nullable */
+  scheduledAt: string | null;
+  timeWindow: string;
+  district: string;
+  maskedAddress: string;
+  /** @nullable */
+  courierName: string | null;
+  /** @nullable */
+  courierPhone: string | null;
+  /** @nullable */
+  latitude: number | null;
+  /** @nullable */
+  longitude: number | null;
+  timeline: DeliveryTimelineEntry[];
+  /** @nullable */
+  proofUrl: string | null;
+}
+
+export interface DeliveryDriver {
+  id: number;
+  name: string;
+  phone: string;
+  vehicle: string;
+  capacityKg: number;
+  capacityM3: number;
+  maxStops: number;
+  assignedWeightKg: number;
+  assignedVolumeM3: number;
+  stopCount: number;
+  status: string;
+  latitude: number;
+  longitude: number;
+  estimatedMinutes: number;
+  cashCollected: number;
+  payout: number;
+}
+
+export type DeliveryOrderProfileDetails = { [key: string]: unknown };
+
+export interface DeliveryOrder {
+  id: number;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  address: string;
+  district: string;
+  latitude: number;
+  longitude: number;
+  cargoType: DeliveryCargoType;
+  serviceProfile: DeliveryServiceProfile;
+  profileDetails: DeliveryOrderProfileDetails;
+  status: DeliveryOrderStatus;
+  /** @nullable */
+  scheduledAt: string | null;
+  timeWindow: string;
+  total: number;
+  weightKg: number;
+  volumeM3: number;
+  /** @nullable */
+  driverId: number | null;
+  /** @nullable */
+  driverName: string | null;
+  paymentStatus: string;
+  containersIssued: number;
+  containersReturned: number;
+  proofAvailable: boolean;
+  createdAt: string;
+}
+
+export type DeliveryOrderInputProfileDetails = { [key: string]: unknown };
+
+export interface DeliveryOrderInput {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  customerName: string;
+  /**
+     * @minLength 7
+     * @maxLength 30
+     */
+  customerPhone: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  district: string;
+  /**
+     * @minLength 5
+     * @maxLength 240
+     */
+  address: string;
+  cargoType: DeliveryCargoType;
+  serviceProfile?: DeliveryServiceProfile;
+  profileDetails?: DeliveryOrderInputProfileDetails;
+  /**
+     * @minimum 0
+     * @maximum 5000
+     */
+  weightKg: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  volumeM3: number;
+  /** @minimum 0 */
+  total: number;
+  /**
+     * @minimum 54
+     * @maximum 56
+     */
+  latitude: number;
+  /**
+     * @minimum 72
+     * @maximum 74
+     */
+  longitude: number;
+  express?: boolean;
+  /**
+     * @minimum 1
+     * @maximum 40
+     */
+  floor?: number;
+  elevator?: boolean;
+  /** @nullable */
+  scheduledAt?: string | null;
+  /**
+     * @minLength 5
+     * @maxLength 40
+     */
+  timeWindow: string;
+  /**
+     * @maxLength 1000
+     * @nullable
+     */
+  comment?: string | null;
+}
+
+export interface DeliveryOrderUpdate {
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  driverId?: number | null;
+  /** @nullable */
+  scheduledAt?: string | null;
+  /**
+     * @minLength 5
+     * @maxLength 40
+     */
+  timeWindow?: string;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  stopNumber?: number;
+}
+
+export interface DeliveryStatusUpdate {
+  status: DeliveryOrderStatus;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  note?: string | null;
+  /**
+     * @minimum 54
+     * @maximum 56
+     * @nullable
+     */
+  latitude?: number | null;
+  /**
+     * @minimum 72
+     * @maximum 74
+     * @nullable
+     */
+  longitude?: number | null;
+}
+
+export interface DeliveryPayment {
+  id: number;
+  orderId: number;
+  amount: number;
+  method: DeliveryPaymentMethod;
+  collectedAt: string;
+  collectedBy: string;
+}
+
+export interface DeliveryProof {
+  id: number;
+  orderId: number;
+  contentType: string;
+  size: number;
+  uploadedAt: string;
+  availableToCustomer: boolean;
+}
+
+export interface DeliveryOrderDetail {
+  order: DeliveryOrder;
+  timeline: DeliveryTimelineEntry[];
+  payments: DeliveryPayment[];
+  proof: DeliveryProof | null;
+}
+
+export interface DeliveryPaymentInput {
+  /** @minimum 1 */
+  amount: number;
+  method: DeliveryPaymentMethod;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export interface DeliveryProofInput {
+  file: Blob | File;
+}
+
+export interface DeliveryRouteStop {
+  orderId: number;
+  orderNumber: string;
+  customerName: string;
+  address: string;
+  district: string;
+  cargoType: DeliveryCargoType;
+  serviceProfile: DeliveryServiceProfile;
+  latitude: number;
+  longitude: number;
+  timeWindow: string;
+  status: DeliveryOrderStatus;
+  total: number;
+  weightKg: number;
+  volumeM3: number;
+  stopNumber: number;
+  containersIssued: number;
+  containersReturned: number;
+  /** @nullable */
+  comment?: string | null;
+}
+
+export interface DeliveryCourierRoute {
+  driver: DeliveryDriver;
+  stops: DeliveryRouteStop[];
+  totalStops: number;
+  estimatedMinutes: number;
+  estimatedDistanceKm: number;
+}
+
+export interface DeliveryDispatch {
+  orders: DeliveryOrder[];
+  drivers: DeliveryDriver[];
+  unassignedCount: number;
+  activeCount: number;
+  mapLatitude: number;
+  mapLongitude: number;
+}
+
+export interface DeliveryDashboard {
+  ordersToday: number;
+  activeOrders: number;
+  deliveredToday: number;
+  onTimePercent: number;
+  revenueToday: number;
+  cashToCollect: number;
+  containerDebtUnits: number;
+  slaRiskCount: number;
+  recentActivities: DeliveryActivity[];
+}
+
+export interface DeliverySettlement {
+  driverId: number;
+  driverName: string;
+  cashReceived: number;
+  sbpReceived: number;
+  terminalReceived: number;
+  payout: number;
+  cashDue: number;
+  closed: boolean;
+}
+
+export interface DeliveryFinanceSummary {
+  cashReceived: number;
+  sbpReceived: number;
+  terminalReceived: number;
+  totalReceived: number;
+  courierPayout: number;
+  cashToCashbox: number;
+  settlements: DeliverySettlement[];
+}
+
+export interface DeliveryShiftCloseInput {
+  /** @minimum 0 */
+  actualCash: number;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export interface DeliveryContainerBalance {
+  customerId: number;
+  customerName: string;
+  phone: string;
+  issued: number;
+  returned: number;
+  debt: number;
+  /** @nullable */
+  lastOrderNumber: string | null;
+}
+
+export interface DeliveryContainerMovementInput {
+  /** @minimum 1 */
+  orderId: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  issued: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  returned: number;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export interface DeliveryRetentionItem {
+  customerId: number;
+  customerName: string;
+  phone: string;
+  cargoType: DeliveryCargoType;
+  lastOrderAt: string;
+  daysSinceOrder: number;
+  suggestedNextDate: string;
+  outstandingContainers: number;
+  lastOrderNumber: string;
+}
+
 export type GetMaterialsParams = {
 section?: MaterialSection;
 };
@@ -1550,7 +2743,7 @@ status?: AutoCraftWorkOrderStatus;
 /**
  * @maxLength 120
  */
-query?: string;
+search?: string;
 };
 
 export type UpdateAutoCraftAppointmentParams = {
@@ -1565,5 +2758,107 @@ export type GetAutoCraftClientsParams = {
  * @maxLength 120
  */
 query?: string;
+};
+
+export type GetOspDashboardParams = {
+profileSlug?: string;
+period?: GetOspDashboardPeriod;
+};
+
+export type GetOspDashboardPeriod = typeof GetOspDashboardPeriod[keyof typeof GetOspDashboardPeriod];
+
+
+export const GetOspDashboardPeriod = {
+  week: 'week',
+  month: 'month',
+  quarter: 'quarter',
+} as const;
+
+export type GetOspActivitiesParams = {
+profileSlug?: string;
+};
+
+export type GetOspOrdersParams = {
+profileSlug?: string;
+status?: OspOrderStatus;
+/**
+ * @maxLength 120
+ */
+query?: string;
+};
+
+export type GetOspCustomersParams = {
+profileSlug?: string;
+/**
+ * @maxLength 120
+ */
+query?: string;
+};
+
+export type GetOspTeamParams = {
+profileSlug?: string;
+};
+
+export type GetOspTodayRouteParams = {
+profileSlug?: string;
+};
+
+export type GetOspDailyRoutePdfParams = {
+profileSlug: string;
+/**
+ * @minimum 1
+ */
+teamMemberId?: number;
+};
+
+export type GetOspInventoryParams = {
+profileSlug?: string;
+};
+
+export type GetOspRetentionParams = {
+profileSlug?: string;
+};
+
+export type GetOspAnalyticsParams = {
+profileSlug?: string;
+period?: GetOspAnalyticsPeriod;
+};
+
+export type GetOspAnalyticsPeriod = typeof GetOspAnalyticsPeriod[keyof typeof GetOspAnalyticsPeriod];
+
+
+export const GetOspAnalyticsPeriod = {
+  week: 'week',
+  month: 'month',
+  quarter: 'quarter',
+} as const;
+
+export type GetDeliveryTariffsParams = {
+serviceProfile?: DeliveryServiceProfile;
+};
+
+export type GetDeliveryDashboardParams = {
+serviceProfile?: DeliveryServiceProfile;
+};
+
+export type GetDeliveryDispatchParams = {
+serviceProfile?: DeliveryServiceProfile;
+};
+
+export type GetDeliveryOrdersParams = {
+status?: DeliveryOrderStatus;
+/**
+ * @maxLength 120
+ */
+query?: string;
+/**
+ * @maxLength 80
+ */
+district?: string;
+serviceProfile?: DeliveryServiceProfile;
+};
+
+export type GetDeliveryContainersParams = {
+serviceProfile?: DeliveryServiceProfile;
 };
 

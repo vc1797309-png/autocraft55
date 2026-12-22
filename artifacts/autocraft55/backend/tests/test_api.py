@@ -220,7 +220,7 @@ def test_demo_tracker_opens_a_seeded_active_order_and_photo(api_client, monkeypa
     photo = payload["photos"][0]
     public_photo = api_client.get(photo["fileUrl"])
     assert public_photo.status_code == 200
-    assert public_photo.content.startswith(b"\xff\xd8\xff")
+    assert public_photo.content.startswith(b"RIFF") and public_photo.content[8:12] == b"WEBP"
 
     monkeypatch.setenv("AUTOCRAFT_DEMO_ENABLED", "false")
     disabled = api_client.get(

@@ -326,16 +326,16 @@ def seed_demo(db: Session) -> None:
 
     # Generated workshop photos are persisted through the same S3/local adapter as user uploads.
     demo_photos = [
-        (4, "detailing-process.jpg", "process"),
-        (6, "detailing-finish.jpg", "after"),
-        (8, "autocraft-hero.jpg", "before"),
+        (4, "detailing-process.webp", "process"),
+        (6, "detailing-finish.webp", "after"),
+        (8, "autocraft-hero.webp", "before"),
     ]
     for order_index, filename, category in demo_photos:
         path = SEED_ASSET_DIR / filename
         if not path.is_file():
             raise RuntimeError(f"Required demo image is missing: {path}")
         data = path.read_bytes()
-        content_type = "image/jpeg"
+        content_type = "image/webp"
         storage_type, storage_key, safe_name = store_bytes(filename, content_type, data)
         db.add(
             Photo(

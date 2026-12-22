@@ -60,7 +60,7 @@ const quickLoginNames: Record<AutoCraftRole, string> = {
 const rub = (value?: number | null) => `${new Intl.NumberFormat('ru-RU').format(value ?? 0)} ₽`;
 const dateText = (value?: string | null) => value ? new Date(value).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 const shortDate = (value?: string | null) => value ? new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
-const appAsset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '')}`;
+const appAsset = (path: string) => `${import.meta.env.BASE_URL}${path.replace(/^\/+/, '').replace(/\.jpg$/i, '.webp')}`;
 
 function PageTitle({ kicker, title, detail, action }: { kicker?: string; title: string; detail?: string; action?: ReactNode }) {
   return <header className="mb-7 flex flex-wrap items-end justify-between gap-4 fade-up"><div><div className="eyebrow mb-2">{kicker}</div><h1 className="display text-[30px] font-semibold tracking-[-.04em] md:text-[36px]">{title}</h1>{detail && <p className="mt-1 text-sm text-muted-foreground">{detail}</p>}</div>{action}</header>;
@@ -261,7 +261,7 @@ function StaffPhoto({ id, alt }: { id: number; alt: string }) {
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [photo.data]);
-  return url ? <img src={url} alt={alt} className="h-36 w-full object-cover" data-testid={`staff-photo-${id}`} /> : <div className="skeleton h-36 w-full" aria-label="Загрузка фотографии" />;
+  return url ? <img src={url} alt={alt} className="h-36 w-full object-cover" loading="lazy" decoding="async" width={400} height={144} data-testid={`staff-photo-${id}`} /> : <div className="skeleton h-36 w-full" aria-label="Загрузка фотографии" />;
 }
 
 function OrderDetail() {
@@ -337,7 +337,7 @@ function OrderDetail() {
     {isManager&&<Panel className="mt-4 flex flex-wrap items-center justify-between gap-4 p-5">
       <div><div className="eyebrow">Для клиента</div><h2 className="mt-1 font-semibold">Приватный трекер заказа</h2><p className="mt-1 text-xs text-muted-foreground">Клиент увидит статус, смету и разрешённые фото. Ссылка не открывает внутренние данные.</p>{trackingUrl&&<a href={trackingUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block break-all text-xs text-primary underline" data-testid="link-generated-tracker">{trackingUrl}</a>}</div>
       <div className="flex flex-wrap items-center gap-3">
-        {qrImageUrl&&<div className="flex items-center gap-3 rounded-xl border border-border p-2"><img src={qrImageUrl} alt="QR-код приватной ссылки на заказ" className="h-20 w-20" data-testid="image-tracking-qr"/><a href={qrImageUrl} download={`autocraft-${order.number}.png`} className="text-xs font-semibold text-primary underline" data-testid="download-tracking-qr">Скачать QR</a></div>}
+        {qrImageUrl&&<div className="flex items-center gap-3 rounded-xl border border-border p-2"><img src={qrImageUrl} alt="QR-код приватной ссылки на заказ" className="h-20 w-20" loading="lazy" decoding="async" width={80} height={80} data-testid="image-tracking-qr"/><a href={qrImageUrl} download={`autocraft-${order.number}.png`} className="text-xs font-semibold text-primary underline" data-testid="download-tracking-qr">Скачать QR</a></div>}
         <button onClick={()=>createTracking.mutate({orderId:id},{onSuccess:link=>{setTrackingUrl(link.url);setQrImageUrl(link.qrImageUrl);qc.invalidateQueries({queryKey:getGetAutoCraftWorkOrderQueryKey(id)});}})} disabled={createTracking.isPending} className="btn btn-primary" data-testid="button-create-tracking"><QrCode size={16}/>{createTracking.isPending?'Создаём…':'Создать / обновить ссылку'}</button>
       </div>
       {createTracking.isError&&<p className="w-full text-xs text-destructive">Ссылку создать не удалось.</p>}
@@ -473,7 +473,7 @@ function TrackedPhoto({token,id}:{token:string;id:number}) {
   const photo=useGetAutoCraftPublicTrackedPhoto(token,id,{query:{queryKey:getGetAutoCraftPublicTrackedPhotoQueryKey(token,id)}});
   const [url,setUrl]=useState('');
   useEffect(()=>{if(!photo.data)return;const next=URL.createObjectURL(photo.data);setUrl(next);return()=>URL.revokeObjectURL(next);},[photo.data]);
-  return url?<img src={url} alt="Фото автомобиля на этапе обслуживания" className="h-40 w-full rounded-lg object-cover" data-testid={`tracked-photo-${id}`}/>:<div className="skeleton h-40 rounded-lg" aria-label="Загрузка фотографии"/>;
+  return url?<img src={url} alt="Фото автомобиля на этапе обслуживания" className="h-40 w-full rounded-lg object-cover" loading="lazy" decoding="async" width={400} height={160} data-testid={`tracked-photo-${id}`}/>:<div className="skeleton h-40 rounded-lg" aria-label="Загрузка фотографии"/>;
 }
 function Tracking() {
   const p=useParams<{token:string}>(); const token=p.token||'';
